@@ -1,0 +1,4 @@
+db:
+  name: "mydb"
+  user: "myuser"
+  password: "REMOVED-PASSWORD"
