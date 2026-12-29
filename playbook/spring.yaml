@@ -19,7 +19,7 @@
     # Clone the Spring Boot project from GitHub into the specified directory
       - name: "Clone the Spring repository"
         git:
-            repo: "https://github.com/IoulianosPolyzos/rentEstate.git"
+            repo: "{{ app_repo }}"
             dest: "{{ appdir }}"
             version: "{{ branch }}"
             force: yes
@@ -33,6 +33,7 @@
           line: "{{item.key}}={{item.value}}"
         with_items:
           - "{{app.env | dict2items}}"
+        no_log: true # The settings include the database password
 
     # Ensure the Maven wrapper script is executable
       - name: Ensure mvnw is executable
@@ -40,7 +41,8 @@
           path: "{{ appdir }}/mvnw"
           mode: '0755'
 
-    # Attempt to build the Spring Boot application using the Maven wrapper
+    # Build the Spring Boot application with the Maven wrapper. If the wrapper's
+    # checksum is out of date, fix it and build again
       - name: "Build spring project"
         block:
 
@@ -68,12 +70,12 @@
           command: cat /tmp/maven_sha512.txt
           register: sha512_checksum
 
-          # Update the Maven wrapper properties with the correct checksum
+          # Replace the whole checksum line with the correct value (the file may also hold a file name)
         - name: Replace the distributionSha512Sum line in maven-wrapper.properties
           replace:
             path: "{{ appdir }}/.mvn/wrapper/maven-wrapper.properties"
-            regexp: '^distributionSha'
-            replace: "distributionSha512Sum={{ sha512_checksum.stdout }}"
+            regexp: '^distributionSha512Sum=.*$'
+            replace: "distributionSha512Sum={{ sha512_checksum.stdout.split()[0] }}"
 
           # Clean up temporary checksum file
         - name: Clean up the temporary file
@@ -81,13 +83,12 @@
             path: /tmp/maven_sha512.txt
             state: absent
           when: sha512_checksum is defined
-        
-        always:
-          # Always reattempt the build (in case it succeeded after fixing the checksum)
-          - name: "Build the Spring application"
-            command: "./mvnw package -Dmaven.test.skip "
-            args:
-                chdir: "{{ appdir }}"
+
+          # Build again, now that the checksum is right
+        - name: "Build the Spring application again"
+          command: "./mvnw package -Dmaven.test.skip "
+          args:
+              chdir: "{{ appdir }}"
 
     # Copy the systemd unit file for the Spring Boot app
       - name: copy spring service file

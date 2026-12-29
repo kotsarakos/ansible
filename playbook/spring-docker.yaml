@@ -2,7 +2,6 @@
 - hosts: appservers
   become: yes
   tasks:
-    -
     # Check if Docker and Docker Compose v2 are installed
     - name: Check if Docker is installed
       shell: docker --version && docker compose version
@@ -17,13 +16,13 @@
 
     # Include the Docker installation tasks if it's not installed
     - name: Install Docker if not present
-      include_tasks: docker.yaml
+      include_tasks: tasks/install_docker.yaml
       when: not docker_installed
 
     # Clone the Spring Boot project from the specified GitHub repo
     - name: "Clone the Spring repository"
       git:
-        repo: "https://github.com/IoulianosPolyzos/rentEstate.git"
+        repo: "{{ app_repo }}"
         dest: "{{ appdir }}"
         version: "{{ branch }}"
         force: yes
@@ -37,6 +36,7 @@
         line: "{{item.key}}={{item.value}}"
       with_items:
         - "{{app.env | dict2items}}"
+      no_log: true # The settings include the database password
 
 
     # Stop and remove any previously running containers defined by the project

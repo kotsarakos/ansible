@@ -4,7 +4,8 @@ After=network.target
 
 [Service]
 User={{appuser}}
-EnvironmentFile=/home/azureuser/.envfile
+# Optional extra environment variables; the leading '-' means a missing file is fine
+EnvironmentFile=-{{ ansible_user_dir }}/.envfile
 Group={{appgroup}}
 WorkingDirectory={{service.workingdir}}
 ExecStart={{service.execstart}}

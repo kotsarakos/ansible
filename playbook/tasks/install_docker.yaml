@@ -1,0 +1,46 @@
+# Tasks, not a playbook: spring-docker.yaml includes them when Docker is missing
+
+# Install the packages needed to add Docker's repository over HTTPS
+# (python3-debian is what the deb822_repository module runs on)
+- name: Install basic packages
+  apt:
+    name:
+      - ca-certificates
+      - python3-debian
+    state: present
+    update_cache: true
+
+# Add the official Docker APT repository for this machine's Ubuntu release,
+# signed with Docker's GPG key, which the module downloads
+- name: Add the Docker repository
+  deb822_repository:
+    name: docker
+    types: deb
+    uris: https://download.docker.com/linux/ubuntu
+    suites: "{{ ansible_distribution_release }}"
+    components: stable
+    architectures: amd64
+    signed_by: https://download.docker.com/linux/ubuntu/gpg
+
+# Install Docker engine and the Compose v2 plugin (the `docker compose` command)
+- name: Install Docker
+  apt:
+    name:
+      - docker-ce
+      - docker-compose-plugin
+    state: present
+    update_cache: true
+
+# Start the Docker service and ensure it starts on boot
+- name: Start the Docker service
+  service:
+    name: docker
+    state: started
+    enabled: true
+
+# Add the connecting user to the 'docker' group to allow running Docker without sudo
+- name: Add the user to the docker group
+  user:
+    name: "{{ ansible_user_id }}"
+    groups: docker
+    append: yes

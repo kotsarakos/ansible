@@ -1,0 +1,5 @@
+# Collections the playbooks use. Install them with:
+#   ansible-galaxy collection install -r requirements.yml
+collections:
+  - name: community.postgresql
+  - name: community.docker
