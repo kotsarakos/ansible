@@ -1,0 +1,7 @@
+# Editor settings
+.idea/
+.vscode/
+# A vault file that hasn't been encrypted yet must never be committed:
+# encrypt it with ansible-vault first, then add it with git add -f
+group_vars/all/vault.yaml
+*.retry
