@@ -3,37 +3,39 @@
   hosts: dbservers
   become: yes
   become_user: root
- 
+
   tasks:
-    # Install PostgreSQL and pip for managing Python packages
-    - name: install postgres  and pip packages
+    # Install PostgreSQL, and psycopg2, which Ansible needs to manage users and databases
+    - name: install postgres and psycopg2 packages
       apt:
-        name: postgresql, python3-pip
+        name:
+          - postgresql
+          - python3-psycopg2
         state: present
         update_cache: yes
       tags:
         - install
 
-    # Only for Ubuntu 24.04: configure PostgreSQL to allow remote access
+    # Only for Ubuntu 24.04: set who may connect to PostgreSQL
     - block:
 
-        # Enable listening on all IP addresses in postgresql.conf
-        - name: edit postgres.conf
+        # Listen only on the addresses in db_listen_addresses (localhost by default)
+        - name: edit postgresql.conf
           lineinfile:
-            path: /etc/postgresql/16/main/postgresql.conf
-            regexp: '^#listen_addresses ='
-            line:  "listen_addresses='*'"
+            path: "/etc/postgresql/{{ postgres_version }}/main/postgresql.conf"
+            regexp: '^#?listen_addresses ='
+            line: "listen_addresses = '{{ db_listen_addresses }}'"
           notify:
             - restart postgres
           tags:
             - edit
 
-        # Allow remote connections from any IP using md5 authentication
+        # Allow password logins to the app's database only, and only from db_allowed_cidr
         - name: edit pg_hba.conf
           lineinfile:
-            path: /etc/postgresql/16/main/pg_hba.conf
-            line:  "host	all	all	0.0.0.0/0	md5"
-            create: yes
+            path: "/etc/postgresql/{{ postgres_version }}/main/pg_hba.conf"
+            regexp: "^host\\s+{{ db.name }}\\s+{{ db.user }}\\s"
+            line: "host\t{{ db.name }}\t{{ db.user }}\t{{ db_allowed_cidr }}\tscram-sha-256"
           notify:
             - restart postgres
           tags:
@@ -41,54 +43,22 @@
 
       when: ansible_distribution == 'Ubuntu' and ansible_distribution_version == '24.04'
 
+    # Create the PostgreSQL user, with the password from the vault
+    - name: create postgres user
+      community.postgresql.postgresql_user:
+        name: "{{ db.user }}"
+        password: "{{ db.password }}"
+      become: yes
+      become_user: postgres
+      no_log: true # Keep the password out of the output
 
-
-    # Attempt to create a user and database; handle failure gracefully
-    - block:
-        # Create a PostgreSQL user with password
-        - name: create postgres user
-          postgresql_user:
-            name: myuser
-            password: 'REMOVED-PASSWORD'
-          become: yes
-          become_user: postgres
-
-        # Create a database owned by the new user
-        - name: create postgres database
-          postgresql_db:
-            name: mydb
-            owner: myuser
-          become: yes
-          become_user: postgres
-      rescue:
-        # - name: install python pg module
-        #   command: pip3 install psycopg2-binary --break-system-packages
-        #   tags:
-        #     - install
-        # If user/database creation fails (likely due to missing psycopg2), install psycopg2 via apt
-        - name: apt install psycopg2-binary
-          apt:
-            name: python3-psycopg2
-            state: present
-          tags:
-            - install
-
-      always:
-        # Ensure user creation is retried regardless of previous failure
-        - name: create postgres user
-          postgresql_user:
-            name: myuser
-            password: 'REMOVED-PASSWORD'
-          become: yes
-          become_user: postgres
-
-          # Ensure database creation is retried regardless of previous failure
-        - name: create postgres database
-          postgresql_db:
-            name: mydb
-            owner: myuser
-          become: yes
-          become_user: postgres
+    # Create the database, owned by that user
+    - name: create postgres database
+      community.postgresql.postgresql_db:
+        name: "{{ db.name }}"
+        owner: "{{ db.user }}"
+      become: yes
+      become_user: postgres
 
   handlers:
     # Restart PostgreSQL service when notified by configuration changes

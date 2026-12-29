@@ -1,0 +1,8 @@
+# Copy this file to group_vars/all/vault.yaml, put in a strong password,
+# then encrypt it so it can be committed safely:
+#
+#   cp vault.example.yaml group_vars/all/vault.yaml
+#   ansible-vault encrypt group_vars/all/vault.yaml
+#
+# Run the playbooks with --ask-vault-pass to decrypt it.
+vault_db_password: "change-me"

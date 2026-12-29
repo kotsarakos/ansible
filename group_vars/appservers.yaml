@@ -1,19 +1,19 @@
 # Directory where the Spring Boot application will be cloned
 appdir: "{{ ansible_user_dir }}/spring"
-# Git branch to clone from the repository
+# Repository and branch to clone
+app_repo: "https://github.com/IoulianosPolyzos/rentEstate.git"
 branch: "main"
-# Remote user ID and group ID - can be used for setting file ownership
-appuser: "{{ansible_user_id}}"
-appgroup: "{{ansible_user_gid}}"
+# Remote user ID and group ID, used as the owner of the systemd service
+appuser: "{{ ansible_user_id }}"
+appgroup: "{{ ansible_user_gid }}"
 # Port on which the Spring Boot application will run
 app_port: 8081
-# Backend server URL (useful for frontend services or proxying)
-backend_server_url: "http://REMOVED-IP:8081"
-# Application environment variables to be written to application.properties
+# Backend URL for a separate frontend server (used by files/nginx.vue.j2)
+backend_server_url: "http://localhost:{{ app_port }}"
+# Application settings written to application.properties
 app:
   env:
-    server.port: "{{app_port}}"
-    spring.datasource.username: myuser
-    spring.datasource.password: REMOVED-PASSWORD
-    spring.datasource.url: jdbc:postgresql://REMOVED-IP:5432/mydb
-
+    server.port: "{{ app_port }}"
+    spring.datasource.username: "{{ db.user }}"
+    spring.datasource.password: "{{ db.password }}"
+    spring.datasource.url: "jdbc:postgresql://{{ db.host }}:{{ db.port }}/{{ db.name }}"

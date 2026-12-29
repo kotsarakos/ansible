@@ -1,0 +1,13 @@
+ansible_python_interpreter: /usr/bin/python3
+
+# The database, shared by the app servers and the database servers
+db:
+  name: mydb
+  user: myuser
+  # Kept encrypted in group_vars/all/vault.yaml, see vault.example.yaml
+  password: "{{ vault_db_password }}"
+  # Address the app servers use to reach PostgreSQL. In this inventory both run
+  # on the same machine, so localhost works and the database never has to be
+  # reachable from outside.
+  host: localhost
+  port: 5432

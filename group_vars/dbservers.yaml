@@ -1,5 +1,7 @@
-# Database credentials
-db:
-  name: "mydb"
-  user: "myuser"
-  password: "REMOVED-PASSWORD"
+# PostgreSQL major version, part of its config path (Ubuntu 24.04 ships 16)
+postgres_version: 16
+# Addresses PostgreSQL listens on. Use '*' only if the app runs on another machine.
+db_listen_addresses: localhost
+# Who may log in with a password. Narrow it to the app server's address,
+# for example 10.0.0.5/32, rather than opening it to the whole internet.
+db_allowed_cidr: 127.0.0.1/32
